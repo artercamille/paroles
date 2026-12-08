@@ -1,0 +1,4 @@
+node_modules/
+*.json.bak
+ma-bibliotheque*.json
+.DS_Store

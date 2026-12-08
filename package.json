@@ -1,0 +1,9 @@
+{
+  "name": "noubliez-pas-les-barres",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve -l 8080 .",
+    "test": "node tests/lyrics.test.js"
+  }
+}
