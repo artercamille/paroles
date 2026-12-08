@@ -1,7 +1,7 @@
-// Éditeur : coller les paroles, synchroniser au son (barre espace), choisir le passage à trouver.
+// Éditeur : coller les paroles et les synchroniser au son (barre espace).
 import { allSongs, store } from './store.js';
 import { THEMES } from './catalogue.js';
-import { parseLyrics, tokenLines, autoPassage, hiddenPositions, isReady, ytId } from './lyrics.js';
+import { parseLyrics, isReady, ytId, lyricsSearchUrl } from './lyrics.js';
 import { YTPlayer } from './yt.js';
 import { esc } from './round.js';
 
@@ -49,10 +49,10 @@ export function runEditor(root, initialId) {
         ${list.map((s) => {
           const d = s.data;
           const n = parseLyrics(d.lyrics || '').length;
-          const st = [n > 0, n > 0 && Array.isArray(d.times) && d.times.length === n, !!d.passage];
+          const st = [n > 0, n > 0 && Array.isArray(d.times) && d.times.length === n];
           return `<button class="ed-item ${s.id === selected ? 'sel' : ''} ${s.ready ? 'ready' : ''}" data-id="${s.id}">
             <span class="t">${esc(s.titre)}</span><span class="a">${esc(s.artiste)}</span>
-            <span class="dots">${['Paroles', 'Synchro', 'Passage'].map((l, i) => `<i class="${st[i] ? 'on' : ''}" title="${l}"></i>`).join('')}</span>
+            <span class="dots">${['Paroles', 'Synchro'].map((l, i) => `<i class="${st[i] ? 'on' : ''}" title="${l}"></i>`).join('')}</span>
           </button>`;
         }).join('')}
       </div>`).join('');
@@ -64,7 +64,7 @@ export function runEditor(root, initialId) {
     sync = null;
     pick = null;
     const d = store.getSong(id);
-    tab = !d.lyrics ? 'paroles' : !(isReadyTimes(d)) ? 'synchro' : !d.passage ? 'passage' : 'tester';
+    tab = !d.lyrics ? 'paroles' : !isReadyTimes(d) ? 'synchro' : 'tester';
     history.replaceState(null, '', `#/editeur/${id}`);
     renderList();
     await renderMain();
@@ -76,7 +76,7 @@ export function runEditor(root, initialId) {
     const s = song();
     if (!s) {
       mainEl.innerHTML = `<div class="ed-empty"><h2>Choisis une chanson à gauche</h2>
-        <p>Pour chaque chanson : <b>1.</b> colle les paroles, <b>2.</b> tape la synchro en rythme, <b>3.</b> choisis le passage à trouver. 10 secondes de collage, 3 minutes d'écoute.</p></div>`;
+        <p>Pour chaque chanson : <b>1.</b> colle les paroles, <b>2.</b> tape la synchro en rythme. C'est tout : le passage à trouver est tiré au hasard à chaque partie.</p></div>`;
       return;
     }
     const custom = store.custom().some((c) => c.id === s.id);
@@ -88,7 +88,7 @@ export function runEditor(root, initialId) {
       </div>
       <div class="ed-video"><div class="ytp"></div></div>
       <nav class="tabs">
-        ${[['paroles', '1. Paroles'], ['synchro', '2. Synchro'], ['passage', '3. Passage à trouver'], ['tester', '4. Tester']]
+        ${[['paroles', '1. Paroles'], ['synchro', '2. Synchro'], ['tester', '3. Tester']]
           .map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}
       </nav>
       <section class="tab-body"></section>`;
@@ -126,6 +126,8 @@ export function runEditor(root, initialId) {
       body.innerHTML = `
         <p class="help">Colle les paroles ici (une ligne = une phrase chantée). Les lignes <code>[Refrain]</code>, <code>[Couplet 1]</code>… sont ignorées.
         Les mots entre parenthèses (backs, « ouh », « han ») ne seront jamais à trouver.</p>
+        <div class="row"><a class="btn small" href="${lyricsSearchUrl(song())}" target="_blank" rel="noopener">🔎 Chercher les paroles de « ${esc(song().titre)} »</a>
+          <span class="info">s'ouvre dans un nouvel onglet : copie le texte, reviens ici, colle</span></div>
         <textarea class="lyr" placeholder="Colle les paroles…">${esc(d.lyrics || '')}</textarea>
         <div class="row"><button class="btn gold save">Enregistrer</button><span class="info">${lines.length} lignes</span></div>`;
       const ta = body.querySelector('.lyr');
@@ -133,16 +135,16 @@ export function runEditor(root, initialId) {
       body.querySelector('.save').onclick = () => {
         const n = parseLyrics(ta.value).length;
         const patch = { lyrics: ta.value };
-        if (!Array.isArray(d.times) || d.times.length !== n) { patch.times = null; patch.passage = null; }
-        else if (d.passage && !hiddenPositions(tokenLines(ta.value), d.passage).length) patch.passage = null;
+        if (!Array.isArray(d.times) || d.times.length !== n) patch.times = null;
         store.saveSong(selected, patch);
         renderList();
-        setTab(isReadyTimes(store.getSong(selected)) ? (store.getSong(selected).passage ? 'tester' : 'passage') : 'synchro');
+        setTab(isReadyTimes(store.getSong(selected)) ? 'tester' : 'synchro');
       };
       return;
     }
 
     if (!lines.length) { body.innerHTML = '<p class="help">Commence par coller les paroles (onglet 1).</p>'; return; }
+
 
     if (tab === 'synchro') {
       const times = isReadyTimes(d) ? d.times : null;
@@ -178,52 +180,17 @@ export function runEditor(root, initialId) {
       return;
     }
 
-    const tl = tokenLines(d.lyrics);
-    if (tab === 'passage') {
-      const p = d.passage;
-      const hid = new Set(hiddenPositions(tl, p).map(([l, w]) => `${l}:${w}`));
-      body.innerHTML = `
-        <p class="help">Clique sur le <b>premier</b> mot puis sur le <b>dernier</b> mot du passage à trouver (une ou deux lignes).
-        La musique se coupera juste avant cette ligne. Pas d'idée ? 🎲</p>
-        <div class="row"><button class="btn small auto">🎲 Passage auto</button>
-          <span class="info">${p ? `${hid.size} mot${hid.size > 1 ? 's' : ''} à trouver` : 'Aucun passage choisi'}${pick ? ' — clique le dernier mot' : ''}</span></div>
-        <div class="pick-lines">${tl.map((toks, l) => `<div class="pl-line">${toks.map((t, w) =>
-          `<span class="pw ${t.playable ? 'can' : 'no'} ${hid.has(`${l}:${w}`) ? 'hid' : ''} ${pick && pick[0] === l && pick[1] === w ? 'anchor' : ''}" data-l="${l}" data-w="${w}">${esc(t.text)}</span>`).join(' ')}</div>`).join('')}</div>`;
-      body.querySelector('.auto').onclick = () => { store.saveSong(selected, { passage: autoPassage(tl) }); pick = null; renderList(); renderTab(); };
-      body.querySelectorAll('.pw.can').forEach((el) => (el.onclick = () => {
-        const pos = [+el.dataset.l, +el.dataset.w];
-        if (!pick) { pick = pos; renderTab(); return; }
-        let a = pick, b = pos;
-        if (b[0] < a[0] || (b[0] === a[0] && b[1] < a[1])) [a, b] = [b, a];
-        if (b[0] - a[0] > 1) { alert('Maximum deux lignes, sinon c\'est inhumain 😅'); pick = null; renderTab(); return; }
-        store.saveSong(selected, { passage: { s: a, e: b } });
-        pick = null;
-        renderList();
-        renderTab();
-      }));
-      const h = body.querySelector('.hid');
-      h && h.scrollIntoView({ block: 'center' });
-      return;
-    }
-
     if (tab === 'tester') {
       const ok = isReady(d);
       body.innerHTML = `
         <ul class="check">
           <li class="${lines.length ? 'on' : ''}">Paroles collées (${lines.length} lignes)</li>
           <li class="${isReadyTimes(d) ? 'on' : ''}">Synchro faite</li>
-          <li class="${d.passage ? 'on' : ''}">Passage à trouver choisi</li>
         </ul>
+        <p class="help">Le passage à trouver est tiré au hasard à chaque partie (plus long en finale).</p>
         <div class="row">
-          <button class="btn ghost listen" ${d.passage && isReadyTimes(d) ? '' : 'disabled'}>▶ Écouter jusqu'à la coupure</button>
           <a class="btn gold ${ok ? '' : 'disabled'}" href="${ok ? `#/entrainement/${selected}` : '#'}">🎤 Tester dans le jeu</a>
         </div>`;
-      const ls = body.querySelector('.listen');
-      ls.onclick = () => {
-        const l = d.passage.s[0];
-        player.seek(Math.max(0, d.times[Math.max(0, l - 2)] - 1));
-        player.play();
-      };
     }
   }
 
@@ -235,14 +202,11 @@ export function runEditor(root, initialId) {
     if (sync.taps.length === n) {
       const t = sync.taps;
       for (let k = 1; k < t.length; k++) if (t[k] < t[k - 1]) t[k] = t[k - 1];
-      const d = data();
-      const patch = { times: t };
-      if (d.passage && !hiddenPositions(tokenLines(d.lyrics), d.passage).length) patch.passage = null;
-      store.saveSong(selected, patch);
+      store.saveSong(selected, { times: t });
       sync = null;
       player.pause();
       renderList();
-      setTab(store.getSong(selected).passage ? 'tester' : 'passage');
+      setTab('tester');
       return;
     }
     renderTab();

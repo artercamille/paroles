@@ -64,35 +64,55 @@ function linePassage(lines, l) {
   return { s: [l, idx[0]], e: [l, idx[idx.length - 1]] };
 }
 
-// Passage auto pour une manche classique : une ligne entière de 4 à 9 mots, vers le milieu/fin.
-export function autoPassage(lines, rnd = Math.random) {
+// Niveaux de difficulté : nombre de mots à trouver et nombre de lignes.
+export const LEVELS = {
+  normal: { min: 4, max: 9, span: 1 },
+  finale: [
+    { min: 3, max: 6, span: 1 },
+    { min: 4, max: 8, span: 1 },
+    { min: 5, max: 10, span: 1 },
+    { min: 7, max: 14, span: 2 },
+    { min: 9, max: 18, span: 2 },
+  ],
+};
+
+// Passage tiré au hasard à chaque partie : une (ou deux) lignes entières, après l'intro.
+export function autoPassage(lines, level = LEVELS.normal, rnd = Math.random) {
   const n = lines.length;
   if (!n) return null;
-  const target = 0.45 + rnd() * 0.25;
-  const score = (l, lo, hi) => {
-    const c = playableIdx(lines[l]).length;
-    if (c < lo || c > hi) return Infinity;
-    return Math.abs(l / Math.max(1, n - 1) - target);
-  };
-  for (const [lo, hi] of [[4, 9], [3, 12], [1, 99]]) {
-    let best = -1, bestS = Infinity;
-    for (let l = Math.floor(n * 0.25); l < n; l++) {
-      const s = score(l, lo, hi);
-      if (s < bestS) { bestS = s; best = l; }
+  const count = (l) => playableIdx(lines[l] || []).length;
+  const from = Math.max(2, Math.floor(n * 0.2));
+  const tries = [
+    level,
+    { ...level, min: Math.max(1, level.min - 2), max: level.max + 4 },
+    { ...level, span: 1, min: 3, max: 99 },
+    { span: 1, min: 1, max: 99 },
+  ];
+  for (const { min, max, span } of tries) {
+    const cands = [];
+    for (let l = from; l + span - 1 < n; l++) {
+      if (span === 2 && (!count(l) || !count(l + 1))) continue;
+      const c = span === 2 ? count(l) + count(l + 1) : count(l);
+      if (c >= min && c <= max) cands.push(l);
     }
-    if (best >= 0 && bestS < Infinity) return linePassage(lines, best);
+    if (!cands.length) continue;
+    const l = cands[Math.floor(rnd() * cands.length)];
+    const a = playableIdx(lines[l]);
+    const b = playableIdx(lines[l + span - 1]);
+    return { s: [l, a[0]], e: [l + span - 1, b[b.length - 1]] };
   }
   return null;
 }
 
 // Passages pour « La même chanson » : k lignes de plus en plus loin dans le morceau.
-export function autoMulti(lines, k = 4) {
+export function autoMulti(lines, k = 4, rnd = Math.random) {
   const n = lines.length;
   const ok = (l) => playableIdx(lines[l] || []).length >= 3;
   const out = [];
   let prev = Math.max(1, Math.floor(n * 0.12)) - 2;
   for (let j = 0; j < k; j++) {
-    const target = Math.floor(n * (0.25 + (0.5 * j) / Math.max(1, k - 1)));
+    const jitter = Math.round((rnd() - 0.5) * 4);
+    const target = Math.floor(n * (0.25 + (0.5 * j) / Math.max(1, k - 1))) + jitter;
     let pick = -1;
     for (let d = 0; d < n && pick < 0; d++) {
       for (const l of [target + d, target - d]) {
@@ -142,8 +162,11 @@ export function grade(expectedWords, typed) {
 
 export function isReady(d = {}) {
   const n = parseLyrics(d.lyrics || '').length;
-  return n > 0 && Array.isArray(d.times) && d.times.length === n && d.times.every(Number.isFinite) && !!d.passage;
+  return n > 0 && Array.isArray(d.times) && d.times.length === n && d.times.every(Number.isFinite);
 }
+
+// Page de recherche de paroles pour la chanson (tu copies-colles toi-même).
+export const lyricsSearchUrl = (s) => `https://genius.com/search?q=${encodeURIComponent(`${s.artiste} ${s.titre}`)}`;
 
 export function ytId(s = '') {
   s = s.trim();

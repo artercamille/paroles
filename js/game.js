@@ -2,7 +2,7 @@
 import { Round, sleep, esc, YT_ERRORS } from './round.js';
 import { YTPlayer } from './yt.js';
 import { readySongs, store } from './store.js';
-import { autoMulti, tokenLines } from './lyrics.js';
+import { autoMulti, autoPassage, tokenLines, LEVELS } from './lyrics.js';
 import { sfx } from './sound.js';
 
 export const LADDER = [1000, 2000, 5000, 10000, 20000];
@@ -148,14 +148,15 @@ class Show {
   newRound(song, passages) {
     this.round && this.round.stop();
     this.round = new Round({ player: this.player, song, passages, lyricsEl: this.lyricsEl, inputEl: this.inputEl });
+    window.__round = this.round; // aide au débogage (console)
     return this.round;
   }
 
   // Une chanson, un passage (manche des thèmes, finale, entraînement)
-  async playSong(song, { tagExtra = '', label } = {}) {
+  async playSong(song, { tagExtra = '', label, level = LEVELS.normal } = {}) {
     this.hidePanel();
     this.tag(song, tagExtra);
-    const p = song.data.passage;
+    const p = autoPassage(tokenLines(song.data.lyrics), level); // tiré au hasard à chaque fois
     const round = this.newRound(song, [p]);
     round.start(Math.max(0, p.s[0] - 4));
     const r = await round.playTo(0);
@@ -325,7 +326,7 @@ export async function runEmission(root, { maestroName, challengerName }, onExit)
   await show.message(
     `${esc(winner.name)} file en finale ! 🏆`,
     `${players.map((p) => `${esc(p.name)} : ${p.score} pts`).join(' — ')}<br><br>
-     La finale : 5 paliers jusqu'à <b>${euros(20000)}</b>. À chaque palier, tu choisis entre deux chansons.
+     La finale : 5 paliers jusqu'à <b>${euros(20000)}</b>, avec de plus en plus de mots à trouver. À chaque palier, tu choisis entre deux chansons.
      Tu peux t'arrêter avant chaque palier. Une erreur et tu repars sans rien.`,
     'En route pour la finale',
   );
@@ -347,7 +348,7 @@ export async function runEmission(root, { maestroName, challengerName }, onExit)
     if (v === 'stop') break;
     const song = rest.find((s) => s.id === v);
     rest = rest.filter((s) => s.id !== v);
-    const res = await show.playSong(song, { tagExtra: euros(LADDER[k]) });
+    const res = await show.playSong(song, { tagExtra: euros(LADDER[k]), level: LEVELS.finale[k] });
     if (show.quitted) return;
     if (res.error) continue;
     if (!res.ok) { gain = 0; break; }

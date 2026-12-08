@@ -1,6 +1,6 @@
 // Tests de la logique de paroles (texte inventé pour les tests).
 import assert from 'node:assert/strict';
-import { parseLyrics, tokenize, norm, grade, autoPassage, autoMulti, hiddenPositions, tokenLines, isReady, ytId } from '../js/lyrics.js';
+import { parseLyrics, tokenize, norm, grade, autoPassage, autoMulti, hiddenPositions, tokenLines, isReady, ytId, LEVELS } from '../js/lyrics.js';
 
 const raw = `[Couplet 1]
 On roule la nuit sur l'autoroute du sud (ouais, ouais)
@@ -41,19 +41,27 @@ assert.ok(!grade(['bat'], 'bas').ok, 'mot court : pas de tolérance');
 
 // passages
 const tl = tokenLines(raw);
-for (let i = 0; i < 30; i++) {
+const seen = new Set();
+for (let i = 0; i < 60; i++) {
   const p = autoPassage(tl);
   const h = hiddenPositions(tl, p);
-  assert.ok(h.length >= 3 && h.length <= 12, 'passage auto de taille raisonnable');
+  assert.ok(h.length >= 2 && h.length <= 13, 'passage auto de taille raisonnable');
   assert.ok(p.s[0] >= 2, 'pas au tout début');
+  seen.add(p.s[0]);
 }
+assert.ok(seen.size >= 3, 'le passage change d\'une partie à l\'autre');
+// finale : de plus en plus de mots
+const long = tokenLines(Array.from({ length: 30 }, (_, i) => 'a b c d e f g'.split(' ').slice(0, 3 + (i % 5)).map((w) => w + i).join(' ')).join('\n'));
+const avg = (lvl) => { let t = 0; for (let i = 0; i < 40; i++) t += hiddenPositions(long, autoPassage(long, lvl)).length; return t / 40; };
+assert.ok(avg(LEVELS.finale[4]) > avg(LEVELS.finale[0]) + 4, 'palier 5 bien plus dur que palier 1');
+for (const lvl of LEVELS.finale) { const p = autoPassage(long, lvl); assert.equal(p.e[0] - p.s[0] + 1, lvl.span); }
 const multi = autoMulti(tl, 4);
 assert.ok(multi.length >= 3, 'au moins 3 coupures pour la même chanson');
 for (let i = 1; i < multi.length; i++) assert.ok(multi[i].s[0] > multi[i - 1].s[0] + 1, 'coupures espacées et croissantes');
 
 // prêt ?
 assert.ok(!isReady({ lyrics: raw }));
-assert.ok(isReady({ lyrics: raw, times: lines.map((_, i) => i * 3), passage: autoPassage(tl) }));
+assert.ok(isReady({ lyrics: raw, times: lines.map((_, i) => i * 3) }));
 
 assert.equal(ytId('https://www.youtube.com/watch?v=2bjk26RwjyU&t=3'), '2bjk26RwjyU');
 assert.equal(ytId('https://youtu.be/-CVn3-3g_BI'), '-CVn3-3g_BI');

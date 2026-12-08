@@ -14,9 +14,10 @@ Il y a aussi un mode **Entraînement**, avec des chansons au hasard et une séri
 
 Le catalogue contient 20 titres, avec les liens YouTube déjà remplis (`js/catalogue.js`). **Les paroles ne sont pas dans le dépôt** : tu les colles toi-même dans l'éditeur (🎛️ *Préparer les chansons*) :
 
-1. **Paroles** : tu colles le texte. Les `[Refrain]` sont ignorés, et les mots entre parenthèses ne sont jamais à trouver.
+1. **Paroles** : le bouton 🔎 ouvre la recherche de paroles de la chanson, tu copies et tu colles. Les `[Refrain]` sont ignorés, et les mots entre parenthèses ne sont jamais à trouver.
 2. **Synchro** : la chanson tourne, tu appuies sur `Espace` au début de chaque ligne. Ensuite, tu peux ajuster chaque ligne de ±0,2 s.
-3. **Passage** : tu cliques le premier puis le dernier mot à trouver, ou tu fais 🎲 pour un choix automatique.
+
+Le passage à trouver est **tiré au hasard à chaque partie**, et il est plus long à chaque palier de la finale.
 
 Il faut **10 chansons prêtes** pour lancer une émission complète, et une seule suffit pour l'entraînement.
 

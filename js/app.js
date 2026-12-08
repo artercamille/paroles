@@ -63,8 +63,10 @@ function rules() {
         (10, 20, 30, 40 points) et peut s'arrêter après chaque bonne réponse. Une erreur = 0 point sur la manche.
         Puis celui du fauteuil revient et chante la même chanson : il doit passer devant.</p>
         <h3>La finale</h3>
-        <p>5 paliers : 1 000, 2 000, 5 000, 10 000 et 20 000 €. À chaque palier, deux chansons au choix. Tu peux t'arrêter avant chaque palier
+        <p>5 paliers : 1 000, 2 000, 5 000, 10 000 et 20 000 €, avec de plus en plus de mots à trouver (jusqu'à deux lignes). À chaque palier, deux chansons au choix. Tu peux t'arrêter avant chaque palier
         avec tes gains. Une erreur et tu repars sans rien. Le vainqueur devient Maestro et garde sa cagnotte d'une émission à l'autre.</p>
+        <h3>Le passage à trouver</h3>
+        <p>Il est tiré au hasard à chaque partie : impossible d'apprendre par cœur où ça coupe.</p>
         <h3>Le jury</h3>
         <p>Après une erreur, le bouton « Le jury valide » permet d'accepter une réponse juste mais mal orthographiée (argot, faute de frappe).
         Les accents, apostrophes et majuscules ne comptent pas, et une petite faute sur un mot long est tolérée.</p>
