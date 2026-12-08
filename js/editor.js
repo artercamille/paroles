@@ -1,7 +1,7 @@
 // Éditeur : coller les paroles et les synchroniser au son (barre espace).
 import { allSongs, store } from './store.js';
 import { THEMES } from './catalogue.js';
-import { parseLyrics, isReady, ytId, lyricsSearchUrl } from './lyrics.js';
+import { parseLyrics, isReady, timesOk, ytId, lyricsSearchUrl } from './lyrics.js';
 import { YTPlayer } from './yt.js';
 import { esc } from './round.js';
 
@@ -49,7 +49,7 @@ export function runEditor(root, initialId) {
         ${list.map((s) => {
           const d = s.data;
           const n = parseLyrics(d.lyrics || '').length;
-          const st = [n > 0, n > 0 && Array.isArray(d.times) && d.times.length === n];
+          const st = [n > 0, timesOk(d)];
           return `<button class="ed-item ${s.id === selected ? 'sel' : ''} ${s.ready ? 'ready' : ''}" data-id="${s.id}">
             <span class="t">${esc(s.titre)}</span><span class="a">${esc(s.artiste)}</span>
             <span class="dots">${['Paroles', 'Synchro'].map((l, i) => `<i class="${st[i] ? 'on' : ''}" title="${l}"></i>`).join('')}</span>
@@ -70,7 +70,7 @@ export function runEditor(root, initialId) {
     await renderMain();
   }
 
-  const isReadyTimes = (d) => { const n = parseLyrics(d.lyrics || '').length; return n > 0 && Array.isArray(d.times) && d.times.length === n; };
+  const isReadyTimes = (d) => timesOk(d);
 
   async function renderMain() {
     const s = song();
@@ -104,6 +104,10 @@ export function runEditor(root, initialId) {
 
     if (player) player.destroy();
     player = new YTPlayer(mainEl.querySelector('.ytp'), { controls: 1 });
+    player.onError = (code) => {
+      const v = mainEl.querySelector('.ed-video');
+      v && v.insertAdjacentHTML('afterend', `<p class="warn">⚠️ Vidéo illisible ici (erreur ${code}). Change le lien YouTube ci-dessus.</p>`);
+    };
     try { await player.init(); player.cue(s.yt); }
     catch { mainEl.querySelector('.ed-video').innerHTML = '<p class="warn">YouTube injoignable.</p>'; }
     renderTab();
@@ -159,7 +163,8 @@ export function runEditor(root, initialId) {
             <div class="sync-prev">${esc(lines[i - 1] || '')}</div>
             <div class="sync-now">${esc(lines[i] || '✔ Terminé')}</div>
             <div class="sync-next">${esc(lines[i + 1] || '')}</div>
-            <button class="btn tap">TAP (Espace)</button>`
+            <button class="btn tap">TAP (Espace)</button>
+            <div class="warn nomusic" hidden>🔇 La musique ne tourne pas : clique ▶ sur la vidéo, puis tape.</div>`
           : `<button class="btn gold go">▶ ${times ? 'Refaire la synchro' : 'Démarrer la synchro'}</button>`}
         </div>
         ${times && !sync ? `<h3>Ajustements</h3><div class="times">${lines.map((l, k) => `
@@ -196,6 +201,11 @@ export function runEditor(root, initialId) {
 
   function tap() {
     if (!sync || !player) return;
+    if (!player.playing()) {
+      const w = mainEl.querySelector('.nomusic');
+      if (w) w.hidden = false;
+      return;
+    }
     const n = parseLyrics(data().lyrics || '').length;
     if (sync.taps.length >= n) return;
     sync.taps.push(+player.time().toFixed(2));

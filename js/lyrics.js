@@ -161,9 +161,18 @@ export function grade(expectedWords, typed) {
   return { words, extra, ok: words.every(Boolean) && extra === 0 };
 }
 
-export function isReady(d = {}) {
+// Synchro valable : un temps par ligne, dans l'ordre, et qui s'étale vraiment sur la chanson
+// (une synchro tapée alors que la musique ne tournait pas donne que des 0 → refusée).
+export function timesOk(d = {}) {
   const n = parseLyrics(d.lyrics || '').length;
-  return n > 0 && Array.isArray(d.times) && d.times.length === n && d.times.every(Number.isFinite);
+  const t = d.times;
+  if (!n || !Array.isArray(t) || t.length !== n || !t.every(Number.isFinite)) return false;
+  for (let i = 1; i < n; i++) if (t[i] < t[i - 1]) return false;
+  return n < 4 || t[n - 1] - t[0] >= 10;
+}
+
+export function isReady(d = {}) {
+  return timesOk(d);
 }
 
 // Page de recherche de paroles pour la chanson (tu copies-colles toi-même).

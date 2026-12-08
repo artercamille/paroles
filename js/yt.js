@@ -29,7 +29,7 @@ export class YTPlayer {
       this.p = new YT.Player(this.el, {
         width: '100%',
         height: '100%',
-        playerVars: { controls: this.controls, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, disablekb: this.controls ? 0 : 1, fs: 0 },
+        playerVars: { origin: location.origin, enablejsapi: 1, controls: this.controls, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, disablekb: this.controls ? 0 : 1, fs: 0 },
         events: {
           onReady: () => res(),
           onStateChange: (e) => this.onState && this.onState(e.data),
@@ -46,6 +46,7 @@ export class YTPlayer {
   seek(t) { this.p.seekTo(t, true); }
   time() { return (this.p && this.p.getCurrentTime && this.p.getCurrentTime()) || 0; }
   duration() { return (this.p && this.p.getDuration && this.p.getDuration()) || 0; }
+  playing() { return this.state() === 1; }
   state() { return this.p && this.p.getPlayerState ? this.p.getPlayerState() : -1; }
   setVolume(v) { this.p && this.p.setVolume && this.p.setVolume(v); }
   destroy() { try { this.p && this.p.destroy(); } catch {} }

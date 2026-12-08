@@ -6,6 +6,28 @@ import { sfx } from './sound.js';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Si la vidéo ne démarre pas toute seule (lecture auto bloquée par le navigateur ou une extension),
+// on affiche un gros bouton pour la lancer à la main.
+export function watchPlay(r) {
+  clearInterval(r.watch);
+  const t0 = Date.now();
+  let shown = false;
+  r.watch = setInterval(() => {
+    if (r.aborted) { clearInterval(r.watch); return; }
+    if (r.player.playing()) {
+      if (shown) r.inputEl.innerHTML = '';
+      clearInterval(r.watch);
+      return;
+    }
+    if (!shown && Date.now() - t0 > 2500) {
+      shown = true;
+      r.inputEl.innerHTML = `<div class="answer ear"><span class="count">La musique ne démarre pas ?</span>
+        <button class="btn gold kick">▶ Lancer la musique</button></div>`;
+      r.inputEl.querySelector('.kick').onclick = () => { r.player.setVolume(100); r.player.play(); };
+    }
+  }, 250);
+}
+
 const CUT_BEFORE = 0.3; // la musique se coupe un poil avant la ligne à trouver
 export const LEAD_IN = 30; // on chante ~30 s avant la coupure
 export const AFTER = 15; // et la musique continue ~15 s après
@@ -71,11 +93,13 @@ export class Round {
     this.render();
     clearInterval(this.timer);
     this.timer = setInterval(() => this.tick(), 50);
+    watchPlay(this);
   }
 
   tick() {
     const t = this.player.time();
     if (this.syncing) {
+      if (!this.player.playing()) return; // on attend que la vidéo tourne vraiment
       // juste après un chargement, l'API peut encore renvoyer l'ancien temps
       if ((t < this.t0 - 1 || t > this.t0 + 6) && Date.now() - this.loaded < 4000) return;
       this.syncing = false;
@@ -83,7 +107,7 @@ export class Round {
     let c = -1;
     for (let i = 0; i < this.times.length; i++) { if (this.times[i] <= t + 0.15) c = i; else break; }
     if (c !== this.cur) { this.cur = c; if (this.focus == null) this.render(); }
-    if (this.stopAt != null && t >= this.stopAt) {
+    if (this.stopAt != null && t >= this.stopAt && t > this.t0) {
       this.stopAt = null;
       this.player.pause();
       this.flush('stop');
@@ -211,15 +235,16 @@ export class EarRound {
       this.screen('<div class="ly-wait">♪ ♪ ♪</div>');
       this.player.setVolume(0);
       this.player.load(this.song.yt, 0);
+      watchPlay(this);
       const t0 = Date.now();
       let d = 0;
-      while (!this.error && !this.aborted && Date.now() - t0 < 15000) {
+      while (!this.error && !this.aborted && Date.now() - t0 < 60000) {
         d = this.player.duration();
-        if (d > 0 && this.player.state() === 1) break;
+        if (d > 0 && this.player.playing()) break;
         await sleep(150);
       }
       if (this.aborted) return;
-      if (!d) { this.error = this.error || 'timeout'; return; }
+      if (!d || !this.player.playing()) { this.error = this.error || 'timeout'; return; }
       this.cuts = this.cutSpec.map((c) => ({ t: Math.min(Math.max(LEAD_IN + 2, c.frac * d), d - c.span - 8), span: c.span }));
       this.player.seek(Math.max(0, this.cuts[0].t - LEAD_IN));
       this.screen('<div class="ear-live"><div class="eq"><i></i><i></i><i></i><i></i><i></i></div><div class="ear-msg">Chante avec la musique…</div></div>');
@@ -303,6 +328,7 @@ export class EarRound {
     this.aborted = true;
     if (this.onKey) document.removeEventListener('keydown', this.onKey);
     clearInterval(this.timer);
+    clearInterval(this.watch);
     this.stopAt = this.endAt = null;
     this.player.onError = null;
     this.player.pause();
@@ -317,6 +343,6 @@ export const YT_ERRORS = {
   100: 'Vidéo supprimée ou privée.',
   101: "L'auteur bloque la lecture de cette vidéo hors de YouTube.",
   150: "L'auteur bloque la lecture de cette vidéo hors de YouTube.",
-  timeout: 'La vidéo ne démarre pas (connexion ou blocage).',
+  timeout: "La vidéo ne démarre pas. Vérifie qu'aucun bloqueur de pub ou de YouTube n'est actif sur le site.",
   153: 'YouTube refuse la lecture : ouvre le jeu via un serveur (GitHub Pages ou npx serve), pas en double-cliquant le fichier.',
 };
