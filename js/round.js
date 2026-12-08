@@ -1,7 +1,7 @@
 // Une chanson jouée sur le plateau : karaoké synchronisé, coupure de la musique,
 // saisie des paroles, révélation mot par mot.
-import { tokenLines, hiddenPositions, grade } from './lyrics.js';
-import { sfx } from './sound.js';
+import { tokenLines, hiddenPositions, grade } from './lyrics.js?v=mxf39cva';
+import { sfx } from './sound.js?v=mxf39cva';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

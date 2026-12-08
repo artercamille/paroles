@@ -37,6 +37,10 @@ YouTube refuse de lire les vidéos si le fichier est ouvert en double-cliquant. 
 
 Une vidéo bloquée (« lecture désactivée hors YouTube ») se remplace en changeant le lien dans l'éditeur.
 
+## Publier une mise à jour
+
+Avant chaque commit qui touche au code : `npm run bump`. Ça change le numéro de version pour que les navigateurs chargent la nouvelle version au lieu de l'ancienne en cache.
+
 ## Tests
 
 ```

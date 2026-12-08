@@ -8,11 +8,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>">
 </head>
 <body>
   <div id="app"></div>
-  <script type="module" src="js/app.js"></script>
+  <script type="module">
+    // Charge toujours la dernière version publiée (GitHub Pages garde l'ancienne en cache sinon).
+    let v = '';
+    try { v = (await (await fetch('version.json', { cache: 'no-store' })).json()).v; } catch {}
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = `css/style.css?v=${v}`;
+    document.head.appendChild(css);
+    await import(`./js/app.js?v=${v}`);
+  </script>
 </body>
 </html>

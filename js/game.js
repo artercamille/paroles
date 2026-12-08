@@ -1,9 +1,9 @@
 // Le plateau et le déroulé de l'émission : thèmes, « la même chanson », finale à paliers.
-import { Round, EarRound, sleep, esc, YT_ERRORS } from './round.js';
-import { YTPlayer } from './yt.js';
-import { allSongs, store } from './store.js';
-import { autoMulti, autoPassage, tokenLines, LEVELS, isReady } from './lyrics.js';
-import { sfx } from './sound.js';
+import { Round, EarRound, sleep, esc, YT_ERRORS } from './round.js?v=mxf39cva';
+import { YTPlayer } from './yt.js?v=mxf39cva';
+import { allSongs, store } from './store.js?v=mxf39cva';
+import { autoMulti, autoPassage, tokenLines, LEVELS, isReady } from './lyrics.js?v=mxf39cva';
+import { sfx } from './sound.js?v=mxf39cva';
 
 export const LADDER = [1000, 2000, 5000, 10000, 20000];
 const THEME_POINTS = [50, 40, 30, 20, 10];
