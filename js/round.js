@@ -28,6 +28,9 @@ export function watchPlay(r) {
   }, 250);
 }
 
+// Vidéo en grand pendant la musique, assombrie au moment de la coupure
+export const setCut = (el, on) => { const st = el.closest('.stage'); st && st.classList.toggle('cut', on); };
+
 const CUT_BEFORE = 0.3; // la musique se coupe un poil avant la ligne à trouver
 export const LEAD_IN = 30; // on chante ~30 s avant la coupure
 export const AFTER = 15; // et la musique continue ~15 s après
@@ -88,6 +91,7 @@ export class Round {
     this.player.setVolume(100);
     this.player.load(this.song.yt, t0);
     this.t0 = t0;
+    setCut(this.lyricsEl, false);
     this.syncing = true;
     this.loaded = Date.now();
     this.render();
@@ -110,6 +114,7 @@ export class Round {
     if (this.stopAt != null && t >= this.stopAt && t > this.t0) {
       this.stopAt = null;
       this.player.pause();
+      setCut(this.lyricsEl, true);
       this.flush('stop');
     }
     if (this.endAt != null && t >= this.endAt) {
@@ -141,6 +146,7 @@ export class Round {
   resume() {
     this.focus = null;
     this.render();
+    setCut(this.lyricsEl, false);
     this.player.play();
   }
 
@@ -260,6 +266,7 @@ export class EarRound {
     if (this.stopAt != null && t >= this.stopAt) {
       this.stopAt = null;
       this.player.pause();
+      setCut(this.lyricsEl, true);
       this.flush('stop');
     }
     if (this.endAt != null && t >= this.endAt) {
@@ -277,7 +284,7 @@ export class EarRound {
     return this.wait();
   }
 
-  resume() { this.player.play(); }
+  resume() { setCut(this.lyricsEl, false); this.player.play(); }
 
   ask(i, { pts } = {}) {
     const span = this.cuts[i].span;
@@ -293,6 +300,7 @@ export class EarRound {
         sfx.lock();
         this.screen(`<div class="ear-live"><div class="eq"><i></i><i></i><i></i><i></i><i></i></div><div class="ear-msg">La vraie suite…</div></div>`);
         this.stopAt = this.cuts[i].t + span;
+        setCut(this.lyricsEl, false);
         this.player.play();
         await this.wait();
         if (this.aborted) return;
@@ -311,6 +319,7 @@ export class EarRound {
   outro() {
     this.endAt = this.player.time() + 8;
     this.screen('<div class="ear-live"><div class="eq"><i></i><i></i><i></i><i></i><i></i></div></div>');
+    setCut(this.lyricsEl, false);
     this.player.play();
     if (this.error) return Promise.resolve('error');
     return this.wait();
