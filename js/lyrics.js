@@ -66,13 +66,14 @@ function linePassage(lines, l) {
 
 // Niveaux de difficulté : nombre de mots à trouver et nombre de lignes.
 export const LEVELS = {
-  normal: { min: 4, max: 9, span: 1 },
+  // ear = secondes à chanter en mode oreille (chanson sans paroles collées)
+  normal: { min: 4, max: 9, span: 1, ear: 8 },
   finale: [
-    { min: 3, max: 6, span: 1 },
-    { min: 4, max: 8, span: 1 },
-    { min: 5, max: 10, span: 1 },
-    { min: 7, max: 14, span: 2 },
-    { min: 9, max: 18, span: 2 },
+    { min: 3, max: 6, span: 1, ear: 5 },
+    { min: 4, max: 8, span: 1, ear: 7 },
+    { min: 5, max: 10, span: 1, ear: 9 },
+    { min: 7, max: 14, span: 2, ear: 12 },
+    { min: 9, max: 18, span: 2, ear: 15 },
   ],
 };
 

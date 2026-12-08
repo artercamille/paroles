@@ -10,16 +10,19 @@ Un jeu navigateur façon *N'oubliez pas les paroles*, 100 % rap français, à jo
 
 Il y a aussi un mode **Entraînement**, avec des chansons au hasard et une série à battre.
 
-## Préparer les chansons
+## Deux façons de jouer une chanson (automatique)
 
-Le catalogue contient 20 titres, avec les liens YouTube déjà remplis (`js/catalogue.js`). **Les paroles ne sont pas dans le dépôt** : tu les colles toi-même dans l'éditeur (🎛️ *Préparer les chansons*) :
+- **Sans paroles collées 🎧** : la musique tourne une trentaine de secondes puis se coupe d'un coup. Tu chantes la suite, on écoute la vraie suite et les potes jugent (✔ / ✘). Les 20 sons du catalogue marchent direct.
+- **Avec paroles collées 🎤** : tu chantes 30 s en karaoké, la musique se coupe, des tirets remplacent les mots, tu tapes les paroles et elles sont corrigées automatiquement. Ensuite, la musique reprend.
+
+## Mettre les paroles à l'écran (optionnel)
+
+Le catalogue contient 20 titres, avec les liens YouTube déjà remplis (`js/catalogue.js`). **Les paroles ne sont pas dans le dépôt** : tu les colles toi-même dans l'éditeur (🎛️ *Paroles à l'écran*) :
 
 1. **Paroles** : le bouton 🔎 ouvre la recherche de paroles de la chanson, tu copies et tu colles. Les `[Refrain]` sont ignorés, et les mots entre parenthèses ne sont jamais à trouver.
 2. **Synchro** : la chanson tourne, tu appuies sur `Espace` au début de chaque ligne. Ensuite, tu peux ajuster chaque ligne de ±0,2 s.
 
 Le passage à trouver est **tiré au hasard à chaque partie**, et il est plus long à chaque palier de la finale.
-
-Il faut **10 chansons prêtes** pour lancer une émission complète, et une seule suffit pour l'entraînement.
 
 Tout est sauvegardé dans le navigateur. **Pense à faire ⬇ Exporter** pour garder une copie `.json` de ta bibliothèque, et ⬆ Importer pour la récupérer sur un autre PC. Ne mets pas ce fichier dans le dépôt.
 

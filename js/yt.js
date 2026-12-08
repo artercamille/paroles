@@ -45,6 +45,7 @@ export class YTPlayer {
   pause() { this.p && this.p.pauseVideo && this.p.pauseVideo(); }
   seek(t) { this.p.seekTo(t, true); }
   time() { return (this.p && this.p.getCurrentTime && this.p.getCurrentTime()) || 0; }
+  duration() { return (this.p && this.p.getDuration && this.p.getDuration()) || 0; }
   state() { return this.p && this.p.getPlayerState ? this.p.getPlayerState() : -1; }
   setVolume(v) { this.p && this.p.setVolume && this.p.setVolume(v); }
   destroy() { try { this.p && this.p.destroy(); } catch {} }

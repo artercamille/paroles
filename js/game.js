@@ -1,8 +1,8 @@
 // Le plateau et le déroulé de l'émission : thèmes, « la même chanson », finale à paliers.
-import { Round, sleep, esc, YT_ERRORS } from './round.js';
+import { Round, EarRound, sleep, esc, YT_ERRORS } from './round.js';
 import { YTPlayer } from './yt.js';
-import { readySongs, store } from './store.js';
-import { autoMulti, autoPassage, tokenLines, LEVELS } from './lyrics.js';
+import { allSongs, store } from './store.js';
+import { autoMulti, autoPassage, tokenLines, LEVELS, isReady } from './lyrics.js';
 import { sfx } from './sound.js';
 
 export const LADDER = [1000, 2000, 5000, 10000, 20000];
@@ -134,7 +134,7 @@ class Show {
 
   // Après une erreur, le jury peut valider (faute de frappe, orthographe d'argot…)
   async judge(round, i, res) {
-    if (res.ok) return true;
+    if (res.ok || res.judged) return res.ok;
     const why = res.extra ? 'Il y a des mots en trop.' : 'Ce ne sont pas les bonnes paroles.';
     const v = await this.choose({
       title: 'Raté…',
@@ -145,9 +145,11 @@ class Show {
     return false;
   }
 
-  newRound(song, passages) {
+  // Avec paroles synchronisées → karaoké + correction auto. Sans → mode oreille.
+  newRound(song, passages, cuts) {
     this.round && this.round.stop();
-    this.round = new Round({ player: this.player, song, passages, lyricsEl: this.lyricsEl, inputEl: this.inputEl });
+    const base = { player: this.player, song, lyricsEl: this.lyricsEl, inputEl: this.inputEl };
+    this.round = isReady(song.data) ? new Round({ ...base, passages }) : new EarRound({ ...base, cuts });
     window.__round = this.round; // aide au débogage (console)
     return this.round;
   }
@@ -156,9 +158,11 @@ class Show {
   async playSong(song, { tagExtra = '', label, level = LEVELS.normal } = {}) {
     this.hidePanel();
     this.tag(song, tagExtra);
-    const p = autoPassage(tokenLines(song.data.lyrics), level); // tiré au hasard à chaque fois
-    const round = this.newRound(song, [p]);
-    round.start(Math.max(0, p.s[0] - 4));
+    // passage / moment de coupure tiré au hasard à chaque fois
+    const p = isReady(song.data) ? autoPassage(tokenLines(song.data.lyrics), level) : null;
+    const round = this.newRound(song, [p], [{ frac: 0.3 + Math.random() * 0.4, span: level.ear }]);
+    if (round.ear) this.tag(song, [tagExtra, '🎧 sans paroles'].filter(Boolean).join(' · '));
+    round.start();
     const r = await round.playTo(0);
     if (this.quitted) return { ok: false };
     if (r === 'error') { await this.videoError(song); return { ok: false, error: true }; }
@@ -186,7 +190,7 @@ export async function runEmission(root, { maestroName, challengerName }, onExit)
   show.renderScores(players);
 
   // Répartition des chansons prêtes
-  const pool = shuffle(readySongs());
+  const pool = shuffle(allSongs());
   const perTheme = pool.length >= 16 ? 2 : 1;
   const byTheme = {};
   pool.forEach((s) => (byTheme[s.theme] ||= []).push(s));
@@ -246,18 +250,21 @@ export async function runEmission(root, { maestroName, challengerName }, onExit)
 
   // ---- Manche 2 : la même chanson
   let winner;
+  const EAR_CUTS = [0.22, 0.38, 0.54, 0.7].map((frac) => ({ frac, span: 6 }));
   const candidates = rest
-    .map((s) => ({ s, passages: autoMulti(tokenLines(s.data.lyrics), SAME_SONG_POINTS.length) }))
-    .filter((c) => c.passages.length >= 3)
-    .sort((a, b) => b.passages.length - a.passages.length);
+    .map((s) => isReady(s.data)
+      ? { s, passages: autoMulti(tokenLines(s.data.lyrics), SAME_SONG_POINTS.length), n: 0 }
+      : { s, passages: [], n: EAR_CUTS.length })
+    .map((c) => ({ ...c, n: c.n || c.passages.length }))
+    .filter((c) => c.n >= 3);
   const [p0, p1] = players;
   if (!candidates.length) {
     winner = p1.score > p0.score ? p1 : p0;
     await show.message('Pas de « même chanson » ce soir', "Il n'y a plus de chanson assez longue de prête. Le meilleur score file en finale.");
   } else {
-    const { s: song, passages } = candidates[0];
+    const { s: song, passages, n } = candidates[0];
     rest = rest.filter((x) => x.id !== song.id);
-    const values = SAME_SONG_POINTS.slice(0, passages.length);
+    const values = SAME_SONG_POINTS.slice(0, n);
     // Le moins bien classé va dans le fauteuil (le Maestro en cas d'égalité)
     const leader = p0.score > p1.score ? p0 : p1.score > p0.score ? p1 : p1;
     const trailer = leader === p0 ? p1 : p0;
@@ -273,16 +280,16 @@ export async function runEmission(root, { maestroName, challengerName }, onExit)
 
     const sing = async (pl, { canStop, target }) => {
       show.tag(song, 'La même chanson');
-      const round = show.newRound(song, passages);
-      round.start(Math.max(0, passages[0].s[0] - 4));
+      const round = show.newRound(song, passages, EAR_CUTS);
+      round.start();
       let gained = 0, last = 0, error = false;
-      for (let i = 0; i < passages.length; i++) {
+      for (let i = 0; i < n; i++) {
         last = i;
         if (i > 0) round.resume();
         const r = await round.playTo(i);
         if (show.quitted) return 0;
         if (r === 'error') { error = true; break; }
-        const res = await round.ask(i, { label: `Je bloque (${values[i]} pts)` });
+        const res = await round.ask(i, { label: `Je bloque (${values[i]} pts)`, pts: values[i] });
         show.inputEl.innerHTML = '';
         if (res.ok) sfx.wordOk(); else sfx.lose();
         const ok = await show.judge(round, i, res);
@@ -291,7 +298,7 @@ export async function runEmission(root, { maestroName, challengerName }, onExit)
         sfx.win();
         show.toast(`+${values[i]} → ${gained} pts`, 'ok');
         if (target != null && pl.score + gained > target) break;
-        if (canStop && i < passages.length - 1) {
+        if (canStop && i < n - 1) {
           const go = await show.choose({
             title: `${esc(pl.name)} : ${gained} points en jeu`,
             sub: `Prochaine coupure : +${values[i + 1]} points. Une erreur et tu repars avec 0.`,
@@ -380,7 +387,7 @@ export async function runTraining(root, songId, onExit) {
   if (!(await show.init())) return;
   let streak = 0;
   const pick = (id) => {
-    const all = readySongs();
+    const all = allSongs();
     return (id && all.find((s) => s.id === id)) || all[Math.floor(Math.random() * all.length)];
   };
   let song = pick(songId);
@@ -400,7 +407,7 @@ export async function runTraining(root, songId, onExit) {
     });
     if (v === 'home') return show.exit();
     if (v === 'rand') {
-      const others = readySongs().filter((s) => s.id !== song.id);
+      const others = allSongs().filter((s) => s.id !== song.id);
       song = others.length ? others[Math.floor(Math.random() * others.length)] : song;
     }
     if (v === 'same') song = pick(song.id);

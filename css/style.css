@@ -140,6 +140,20 @@ input:focus, textarea:focus { border-color: var(--cyan); }
 .confetti i { position: absolute; top: -20px; width: 10px; height: 16px; animation: fall linear forwards; }
 @keyframes fall { to { top: 110vh; transform: rotate(720deg) translateX(60px); } }
 
+/* mode oreille */
+.ear-live, .ear-cut { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding-bottom: 2rem; }
+.ear-msg { color: var(--muted); font-size: 1.2rem; font-weight: 600; }
+.eq { display: flex; gap: 8px; align-items: flex-end; height: 90px; }
+.eq i { width: 16px; background: linear-gradient(180deg, var(--cyan), var(--pink)); border-radius: 6px; animation: eq 0.9s ease-in-out infinite alternate; }
+.eq i:nth-child(2) { animation-delay: -0.3s; } .eq i:nth-child(3) { animation-delay: -0.6s; }
+.eq i:nth-child(4) { animation-delay: -0.15s; } .eq i:nth-child(5) { animation-delay: -0.45s; }
+@keyframes eq { from { height: 15%; } to { height: 100%; } }
+.ear-cut .mic { font-size: 4rem; animation: pop 0.6s; }
+.ear-cut .big { font-family: 'Anton'; font-size: clamp(3rem, 10vw, 6rem); color: var(--gold); text-shadow: 0 0 30px rgba(255, 204, 51, 0.7); animation: pop 0.5s; }
+.answer.ear { justify-content: center; }
+.btn.ok-btn { background: linear-gradient(180deg, #6dffab, #1fbf63); color: #032b14; font-size: 1.2rem; }
+.btn.ko-btn { background: linear-gradient(180deg, #ff8591, #d8283a); font-size: 1.2rem; }
+
 /* ---------- éditeur ---------- */
 .editor { display: grid; grid-template-columns: 330px 1fr; min-height: 100vh; }
 .ed-list { background: rgba(0, 0, 0, 0.3); height: 100vh; position: sticky; top: 0; display: flex; flex-direction: column; }

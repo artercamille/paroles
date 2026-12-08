@@ -9,6 +9,7 @@ let cleanup = null;
 function home() {
   const total = allSongs().length;
   const ready = readySongs().length;
+  const playable = total;
   const m = store.maestro();
   app.innerHTML = `
     <div class="home">
@@ -19,12 +20,13 @@ function home() {
       </div>
       ${m ? `<div class="maestro-card">👑 Maestro : <b>${esc(m.name)}</b> · ${m.victoires} victoire${m.victoires > 1 ? 's' : ''} · cagnotte <b>${euros(m.cagnotte)}</b></div>` : ''}
       <div class="menu">
-        <a class="btn gold big ${ready < MIN_SONGS ? 'disabled' : ''}" href="${ready < MIN_SONGS ? '#/' : '#/emission'}">🎤 Lancer l'émission</a>
-        <a class="btn big ${ready ? '' : 'disabled'}" href="${ready ? '#/entrainement' : '#/'}">🔥 Entraînement</a>
-        <a class="btn big ghost" href="#/editeur">🎛️ Préparer les chansons <span class="pill">${ready}/${total}</span></a>
+        <a class="btn gold big ${playable < MIN_SONGS ? 'disabled' : ''}" href="${playable < MIN_SONGS ? '#/' : '#/emission'}">🎤 Lancer l'émission</a>
+        <a class="btn big" href="#/entrainement">🔥 Entraînement</a>
+        <a class="btn big ghost" href="#/editeur">🎛️ Paroles à l'écran <span class="pill">${ready}/${total}</span></a>
         <a class="btn ghost" href="#/regles">📜 Les règles</a>
       </div>
-      ${ready < MIN_SONGS ? `<p class="hint">Il faut au moins <b>${MIN_SONGS} chansons prêtes</b> pour une émission complète (${ready} pour l'instant). L'entraînement marche dès la première.</p>` : ''}
+      <p class="hint">Toutes les chansons se jouent direct : la musique se coupe, tu chantes la suite, on écoute la vraie suite et les potes jugent.
+      Colle les paroles d'une chanson dans 🎛️ pour l'avoir en version karaoké, avec les paroles à l'écran et la correction automatique.</p>
     </div>`;
 }
 
@@ -66,7 +68,8 @@ function rules() {
         <p>5 paliers : 1 000, 2 000, 5 000, 10 000 et 20 000 €, avec de plus en plus de mots à trouver (jusqu'à deux lignes). À chaque palier, deux chansons au choix. Tu peux t'arrêter avant chaque palier
         avec tes gains. Une erreur et tu repars sans rien. Le vainqueur devient Maestro et garde sa cagnotte d'une émission à l'autre.</p>
         <h3>Le passage à trouver</h3>
-        <p>Il est tiré au hasard à chaque partie : impossible d'apprendre par cœur où ça coupe.</p>
+        <p>Il est tiré au hasard à chaque partie : impossible d'apprendre par cœur où ça coupe. La musique tourne ~30 s, se coupe d'un coup, tu chantes, puis elle reprend.
+        Pour une chanson sans paroles collées, on écoute la vraie suite et les potes jugent. Avec paroles, tu les tapes et c'est corrigé automatiquement.</p>
         <h3>Le jury</h3>
         <p>Après une erreur, le bouton « Le jury valide » permet d'accepter une réponse juste mais mal orthographiée (argot, faute de frappe).
         Les accents, apostrophes et majuscules ne comptent pas, et une petite faute sur un mot long est tolérée.</p>
@@ -82,7 +85,7 @@ function route() {
   window.scrollTo(0, 0);
   switch (page) {
     case 'emission':
-      if (readySongs().length < MIN_SONGS) return home();
+      if (allSongs().length < MIN_SONGS) return home();
       return setup();
     case 'entrainement':
       return runTraining(app, id ? decodeURIComponent(id) : null, () => (location.hash = '#/'));
