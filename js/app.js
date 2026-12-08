@@ -1,7 +1,7 @@
-import { runEmission, runTraining, MIN_SONGS, euros } from './game.js?v=mxf39cva';
-import { runEditor } from './editor.js?v=mxf39cva';
-import { allSongs, readySongs, store } from './store.js?v=mxf39cva';
-import { esc } from './round.js?v=mxf39cva';
+import { runEmission, runTraining, MIN_SONGS, euros } from './game.js?v=mxf3bgp2';
+import { runEditor } from './editor.js?v=mxf3bgp2';
+import { allSongs, readySongs, store } from './store.js?v=mxf3bgp2';
+import { esc } from './round.js?v=mxf3bgp2';
 
 const app = document.getElementById('app');
 let cleanup = null;

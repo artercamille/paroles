@@ -1,5 +1,5 @@
-import { CATALOGUE } from './catalogue.js?v=mxf39cva';
-import { isReady } from './lyrics.js?v=mxf39cva';
+import { CATALOGUE } from './catalogue.js?v=mxf3bgp2';
+import { isReady } from './lyrics.js?v=mxf3bgp2';
 
 const K_LIB = 'noplb.lib';
 const K_CUSTOM = 'noplb.custom';

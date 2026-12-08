@@ -1,9 +1,9 @@
 // Éditeur : coller les paroles et les synchroniser au son (barre espace).
-import { allSongs, store } from './store.js?v=mxf39cva';
-import { THEMES } from './catalogue.js?v=mxf39cva';
-import { parseLyrics, isReady, timesOk, ytId, lyricsSearchUrl } from './lyrics.js?v=mxf39cva';
-import { YTPlayer } from './yt.js?v=mxf39cva';
-import { esc } from './round.js?v=mxf39cva';
+import { allSongs, store } from './store.js?v=mxf3bgp2';
+import { THEMES } from './catalogue.js?v=mxf3bgp2';
+import { parseLyrics, isReady, timesOk, ytId, lyricsSearchUrl } from './lyrics.js?v=mxf3bgp2';
+import { YTPlayer } from './yt.js?v=mxf3bgp2';
+import { esc } from './round.js?v=mxf3bgp2';
 
 const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
